@@ -27,5 +27,8 @@ spec:
     defaultSettings:
       defaultDataPath: /var/mnt/longhorn
       concurrentAutomaticEngineUpgradePerNodeLimit: 1
+      # fstrim can't free blocks held by a snapshot, and the nightly backup snapshots hold
+      # nearly everything; let the weekly filesystem-trim job merge them away first.
+      removeSnapshotsDuringFilesystemTrim: true
     persistence:
       defaultClassReplicaCount: 2
