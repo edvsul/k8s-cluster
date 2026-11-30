@@ -76,6 +76,15 @@ spec:
               'preview_max_x' => 2048, # Change photos size limit to 2048x2048 to prevent OOMKills when generating previews for large photos
               'preview_max_y' => 2048,
               'twofactor_enforced' => 'true', # Require a second factor (TOTP) for all users
+              'enable_previews' => true,
+              'enabledPreviewProviders' => [
+                'OC\Preview\Image',
+                'OC\Preview\HEIC',
+                'OC\Preview\Movie',
+                'OC\Preview\MP4',
+                'OC\Preview\MKV',
+                'OC\Preview\AVI',
+              ],
             );
       extraVolumeMounts:
       - name: php-confd
