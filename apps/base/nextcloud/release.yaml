@@ -107,7 +107,7 @@ spec:
       enabled: true
       accessMode: ReadWriteMany
       storageClass: longhorn-k8s-cluster
-      size: 120Gi
+      size: 150Gi
     resources:
       requests:
         memory: 512Mi
