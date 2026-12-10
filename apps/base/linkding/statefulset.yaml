@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: postgres
-        image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15 # 18.4
+        image: postgres:19-alpine@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89 # 18.4
         ports:
         - containerPort: 5432
         envFrom:
