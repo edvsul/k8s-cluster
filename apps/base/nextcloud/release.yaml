@@ -86,6 +86,10 @@ spec:
                 'OC\Preview\AVI',
               ],
               'preview_ffmpeg_path' => '/opt/ffmpeg/ffmpeg', # From the ffmpeg image volume; ffprobe is found next to it
+              # Limit parallel preview generation per pod. Default is the CPU count (4), and HDR video
+              # previews use ~500 MB each in ffmpeg, which OOMKills the pod at its 2Gi limit.
+              'preview_concurrency_new' => 1,
+              'preview_concurrency_all' => 2,
             );
       extraVolumeMounts:
       - name: php-confd
