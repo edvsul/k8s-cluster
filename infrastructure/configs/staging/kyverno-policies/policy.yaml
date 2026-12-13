@@ -86,8 +86,8 @@ spec:
     - expression: >-
         object.spec.?volumes.orValue([]).all(v,
           has(v.configMap) || has(v.csi) || has(v.downwardAPI) || has(v.emptyDir) ||
-          has(v.ephemeral) || has(v.persistentVolumeClaim) || has(v.projected) || has(v.secret))
-      message: "Only the following types of volumes may be used: configMap, csi, downwardAPI, emptyDir, ephemeral, persistentVolumeClaim, projected, and secret."
+          has(v.ephemeral) || has(v.image) || has(v.persistentVolumeClaim) || has(v.projected) || has(v.secret))
+      message: "Only the following types of volumes may be used: configMap, csi, downwardAPI, emptyDir, ephemeral, image, persistentVolumeClaim, projected, and secret."
 
     # require-memory-resources (regular containers only, as before)
     - expression: >-

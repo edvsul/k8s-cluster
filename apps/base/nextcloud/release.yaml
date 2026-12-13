@@ -85,6 +85,7 @@ spec:
                 'OC\Preview\MKV',
                 'OC\Preview\AVI',
               ],
+              'preview_ffmpeg_path' => '/opt/ffmpeg/ffmpeg', # From the ffmpeg image volume; ffprobe is found next to it
             );
       extraVolumeMounts:
       - name: php-confd
@@ -94,10 +95,18 @@ spec:
         mountPath: /etc/apache2/conf-enabled/security-headers.conf
         subPath: security-headers.conf
         readOnly: true
+      - name: ffmpeg
+        mountPath: /opt/ffmpeg
+        readOnly: true
       extraVolumes:
       - name: apache-headers
         configMap:
           name: nextcloud-apache-headers
+      # Static ffmpeg/ffprobe for video previews, mounted straight from the image (no copy step)
+      - name: ffmpeg
+        image:
+          reference: mwader/static-ffmpeg:9.1-1
+          pullPolicy: IfNotPresent
       strategy:
         type: RollingUpdate
         rollingUpdate:
