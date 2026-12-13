@@ -12,6 +12,10 @@ spec:
     name: flux-system
   path: ./apps/staging
   prune: true
+  # Apply apps only after Kyverno policies and other cluster configs are ready,
+  # so pods aren't rejected by an outdated or missing policy
+  dependsOn:
+    - name: infrastructure-configs
   decryption:
     provider: sops
     secretRef:
