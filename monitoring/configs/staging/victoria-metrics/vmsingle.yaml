@@ -1,0 +1,25 @@
+# Single-node VictoriaMetrics: stores what VMAgent sends. Runs side by side with Prometheus
+# with the same 7d retention, so disk and RAM use can be compared on equal terms.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMSingle
+metadata:
+  name: victoria-metrics
+  namespace: monitoring
+spec:
+  retentionPeriod: "7d"
+  # Same Longhorn opt-out as Prometheus: metrics are disposable, so skip the S3 backup group.
+  storageMetadata:
+    labels:
+      recurring-job.longhorn.io/source: enabled
+      recurring-job-group.longhorn.io/no-backup: enabled
+  storage:
+    accessModes: [ReadWriteOnce]
+    resources:
+      requests:
+        storage: 5Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
