@@ -4,3 +4,5 @@ resources:
   - kube-prometheus-stack
   - uptime-kuma
   - smartctl-exporter
+  - victoria-metrics-operator
+  - victoria-logs

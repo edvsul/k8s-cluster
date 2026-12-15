@@ -1,0 +1,71 @@
+# VictoriaLogs: stores the stdout/stderr logs of every pod, collected by a Vector DaemonSet.
+# Browse them in Grafana (VictoriaLogs data source) or in VictoriaLogs' own UI at logs.edvsul.org
+# (internal Cilium ingress: LAN and Tailscale only, no login of its own).
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-logs
+  namespace: monitoring
+spec:
+  interval: 30m
+  # The ServiceMonitor needs the prometheus-operator CRDs, which kube-prometheus-stack installs
+  dependsOn:
+    - name: kube-prometheus-stack
+      namespace: monitoring
+  chart:
+    spec:
+      chart: victoria-logs-single
+      version: "0.13.15"
+      sourceRef:
+        # Same VictoriaMetrics chart repo as the operator
+        kind: HelmRepository
+        name: victoria-metrics
+        namespace: monitoring
+      interval: 12h
+  values:
+    server:
+      # Service/StatefulSet "victoria-logs" instead of "victoria-logs-victoria-logs-single-server".
+      # The Grafana data source URL in kube-prometheus-stack/release.yaml depends on this name.
+      fullnameOverride: victoria-logs
+      # Whichever limit is hit first deletes the oldest logs; the disk cap keeps the PVC from filling up.
+      retentionPeriod: 5d
+      retentionDiskSpaceUsage: 4 # GiB
+      persistentVolume:
+        size: 5Gi
+        # Logs are disposable: same Longhorn S3-backup opt-out as the Prometheus and VMSingle volumes
+        extraLabels:
+          recurring-job.longhorn.io/source: enabled
+          recurring-job-group.longhorn.io/no-backup: enabled
+      resources:
+        requests:
+          cpu: 50m
+          memory: 128Mi
+        limits:
+          memory: 512Mi
+      ingress:
+        enabled: true
+        ingressClassName: cilium
+        hosts:
+          - name: logs.edvsul.org
+            path:
+              - /
+            port: http
+        tls:
+          - secretName: staging-edvsul.org
+            hosts:
+              - logs.edvsul.org
+      serviceMonitor:
+        enabled: true
+        # kube-prometheus-stack only picks up ServiceMonitors with this label (VMAgent takes all)
+        extraLabels:
+          release: kube-prometheus-stack
+    # Vector DaemonSet: tails /var/log/pods on each node and ships the logs to VictoriaLogs.
+    # Not on the tainted control-plane node, which runs no workloads.
+    vector:
+      enabled: true
+      resources:
+        requests:
+          cpu: 20m
+          memory: 64Mi
+        limits:
+          memory: 256Mi
