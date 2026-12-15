@@ -29,23 +29,6 @@ spec:
     grafana:
       admin:
         existingSecret: admin-creds
-      # VMSingle (monitoring/configs/staging/victoria-metrics) speaks the Prometheus query API,
-      # so it is added as a second Prometheus-type data source next to Prometheus itself.
-      additionalDataSources:
-        - name: VictoriaMetrics
-          type: prometheus
-          uid: victoriametrics
-          access: proxy
-          url: http://vmsingle-victoria-metrics.monitoring.svc:8428
-        # VictoriaLogs (monitoring/controllers/base/victoria-logs); its query API needs the plugin below
-        - name: VictoriaLogs
-          type: victoriametrics-logs-datasource
-          uid: victorialogs
-          access: proxy
-          url: http://victoria-logs.monitoring.svc:9428
-      # Downloaded from grafana.com when Grafana starts
-      plugins:
-        - victoriametrics-logs-datasource
       ingress:
         enabled: true
         ingressClassName: cilium

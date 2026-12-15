@@ -224,7 +224,7 @@ Client → 10.0.0.240 (Cilium LoadBalancer VIP, L2-announced by one node)
        → backend ClusterIP Service → app pod
 ```
 
-1. `*.edvsul.org` (hubble/grafana/longhorn/firefly/logs) resolve to **`10.0.0.240`**, a Cilium
+1. `*.edvsul.org` (hubble/grafana/longhorn/firefly) resolve to **`10.0.0.240`**, a Cilium
    `LoadBalancer` IP allocated from the `lan-pool` (`10.0.0.240–250`, `talos/cilium/cilium-lb.yaml`).
 2. `10.0.0.240` is not bound to any NIC — Cilium **L2-announces** it (policy
    `lan-l2`): one node holds a lease and answers ARP for it on the LAN NIC (`eno1`).
