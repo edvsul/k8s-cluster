@@ -1,0 +1,19 @@
+# Scrapes every VMServiceScrape/VMPodScrape/... in the cluster, including the ones the
+# operator converts from kube-prometheus-stack's ServiceMonitors (kubelet/cAdvisor,
+# node-exporter, kube-state-metrics, ...), and writes them to the VMSingle.
+apiVersion: operator.victoriametrics.com/v1beta1
+kind: VMAgent
+metadata:
+  name: victoria-metrics
+  namespace: monitoring
+spec:
+  selectAllByDefault: true
+  scrapeInterval: 30s
+  remoteWrite:
+    - url: http://vmsingle-victoria-metrics.monitoring.svc:8428/api/v1/write
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
