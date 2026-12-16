@@ -17,7 +17,7 @@ spec:
       chart: victoria-logs-single
       version: "0.13.15"
       sourceRef:
-        # Same VictoriaMetrics chart repo as the operator
+        # VictoriaMetrics (the vendor) chart repo, in repository.yaml
         kind: HelmRepository
         name: victoria-metrics
         namespace: monitoring
@@ -32,7 +32,7 @@ spec:
       retentionDiskSpaceUsage: 4 # GiB
       persistentVolume:
         size: 5Gi
-        # Logs are disposable: same Longhorn S3-backup opt-out as the Prometheus and VMSingle volumes
+        # Logs are disposable: same Longhorn S3-backup opt-out as the Prometheus volume
         extraLabels:
           recurring-job.longhorn.io/source: enabled
           recurring-job-group.longhorn.io/no-backup: enabled
@@ -56,7 +56,7 @@ spec:
               - logs.edvsul.org
       serviceMonitor:
         enabled: true
-        # kube-prometheus-stack only picks up ServiceMonitors with this label (VMAgent takes all)
+        # kube-prometheus-stack only picks up ServiceMonitors with this label
         extraLabels:
           release: kube-prometheus-stack
     # Vector DaemonSet: tails /var/log/pods on each node and ships the logs to VictoriaLogs.
