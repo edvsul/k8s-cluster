@@ -31,5 +31,5 @@ spec:
       # nearly everything; let the weekly filesystem-trim job merge them away first.
       removeSnapshotsDuringFilesystemTrim: true
     persistence:
-      defaultClass: false
+      defaultClass: false # keep longhorn-k8s-cluster (Retain) as the only default
       defaultClassReplicaCount: 2
