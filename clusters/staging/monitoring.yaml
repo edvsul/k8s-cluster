@@ -12,12 +12,6 @@ spec:
     name: flux-system
   path: ./monitoring/controllers/staging
   prune: true
-  # monitoring-configs (VMSingle, VMAgent) needs the operator's CRDs, so wait for it
-  healthChecks:
-    - apiVersion: helm.toolkit.fluxcd.io/v2
-      kind: HelmRelease
-      name: victoria-metrics-operator
-      namespace: monitoring
   decryption:
     provider: sops
     secretRef:
