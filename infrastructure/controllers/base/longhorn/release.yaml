@@ -31,4 +31,5 @@ spec:
       # nearly everything; let the weekly filesystem-trim job merge them away first.
       removeSnapshotsDuringFilesystemTrim: true
     persistence:
+      defaultClass: false
       defaultClassReplicaCount: 2
