@@ -28,6 +28,5 @@ spec:
             - path: /
               pathType: Prefix
       tls:
-      - secretName: staging-edvsul.org
-        hosts:
+      - hosts: # no secretName: Cilium's default certificate
           - uptime.edvsul.org

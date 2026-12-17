@@ -4,4 +4,3 @@ resources:
   - cluster-issuer-staging.yaml
   - certificate-staging.yaml
   - cluster-issuer-prod.yaml
-  - certificate-prod.yaml

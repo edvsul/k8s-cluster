@@ -51,8 +51,7 @@ spec:
               - /
             port: http
         tls:
-          - secretName: staging-edvsul.org
-            hosts:
+          - hosts: # no secretName: Cilium's default certificate
               - logs.edvsul.org
       serviceMonitor:
         enabled: true

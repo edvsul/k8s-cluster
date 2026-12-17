@@ -5,7 +5,7 @@ resources:
   - namespace.yaml
   - repository.yaml
   - secrets.yaml
-  - tls-secret.yaml
+  - certificate.yaml
   - network-policy.yaml
   - statefulset.yaml
   - service.yaml

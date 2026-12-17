@@ -1,0 +1,17 @@
+### Publicly trusted wildcard cert. Only firefly-iii needs a browser-trusted chain, so it
+### is issued straight into this namespace; every other ingress uses Cilium's default
+### certificate (staging-edvsul.org).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: edvsul.org
+  namespace: firefly-iii
+spec:
+  secretName: edvsul.org
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+    group: cert-manager.io
+  commonName: "*.edvsul.org"
+  dnsNames:
+    - "*.edvsul.org"

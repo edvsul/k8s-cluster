@@ -38,8 +38,7 @@ hubble:
       hosts:
         - hubble.edvsul.org
       tls:
-        - secretName: staging-edvsul.org
-          hosts:
+        - hosts: # no secretName: the ingress controller's default certificate is used
             - hubble.edvsul.org
   metrics:
     enabled:
@@ -63,6 +62,10 @@ ingressController:
   enabled: true
   default: true
   loadbalancerMode: shared
+  # Serve the *.edvsul.org wildcard to every Ingress that lists tls.hosts without a
+  # secretName, so the certificate exists once and is never copied between namespaces.
+  defaultSecretNamespace: cert-manager
+  defaultSecretName: staging-edvsul.org
   service:
     annotations:
       # Same VIP as on k3s: DNS for the VPN-only hosts and the Tailscale Connector route point here.

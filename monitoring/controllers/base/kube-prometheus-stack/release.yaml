@@ -46,8 +46,7 @@ spec:
         - grafana.edvsul.org
         pathType: Prefix
         tls:
-        - secretName: staging-edvsul.org
-          hosts:
+        - hosts: # no secretName: Cilium's default certificate
           - grafana.edvsul.org
     prometheus:
       prometheusSpec:

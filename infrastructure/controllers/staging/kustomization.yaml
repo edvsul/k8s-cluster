@@ -6,7 +6,6 @@ resources:
   - longhorn
   - kyverno
   - goldpinger
-  - reflector
   - tailscale
   - kubelet-csr-approver
   - metrics-server

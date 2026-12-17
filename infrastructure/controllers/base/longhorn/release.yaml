@@ -19,7 +19,6 @@ spec:
       enabled: true
       host: "longhorn.edvsul.org"
       tls: true
-      tlsSecret: "staging-edvsul.org"
       pathType: Prefix
     defaultBackupStore:
       backupTarget: "s3://k8s-cluster-longhorn-backups@eu-west-1/"
@@ -33,3 +32,14 @@ spec:
     persistence:
       defaultClass: false # keep longhorn-k8s-cluster (Retain) as the only default
       defaultClassReplicaCount: 2
+  # The chart always renders a tls secretName (default longhorn.local-tls); drop it so
+  # Cilium serves its default *.edvsul.org certificate instead.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Ingress
+              name: longhorn-ingress
+            patch: |
+              - op: remove
+                path: /spec/tls/0/secretName
