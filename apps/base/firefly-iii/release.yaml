@@ -133,7 +133,7 @@ spec:
                 path: /spec/template/spec/initContainers
                 value:
                   - name: wait-for-db
-                    image: postgres:18-alpine@sha256:9a8afca54e7861fd90fab5fdf4c42477a6b1cb7d293595148e674e0a3181de15
+                    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
                     command:
                       - sh
                       - -c
