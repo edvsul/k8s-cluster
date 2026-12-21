@@ -16,8 +16,11 @@ spec:
       interval: 12h
   install:
     crds: Create
+  timeout: 15m
   upgrade:
     crds: CreateReplace
+    remediation:
+      retries: 3
   driftDetection:
     mode: enabled
     ignore:
