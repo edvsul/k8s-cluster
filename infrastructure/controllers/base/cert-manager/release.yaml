@@ -38,3 +38,53 @@ spec:
           memory: 64Mi
         limits:
           memory: 128Mi
+  # The chart has no values for the probes the Kyverno restricted policy requires:
+  # the controller only has a livenessProbe and the cainjector has none.
+  postRenderers:
+    - kustomize:
+        patches:
+          - target:
+              kind: Deployment
+              labelSelector: app.kubernetes.io/component=controller
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: cert-manager
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: cert-manager-controller
+                        readinessProbe:
+                          httpGet:
+                            port: http-healthz
+                            path: /livez
+                          periodSeconds: 10
+          # cainjector has no health endpoint, so probe its metrics server
+          # (port 9402, served while the chart's prometheus.enabled is true, the default)
+          - target:
+              kind: Deployment
+              labelSelector: app.kubernetes.io/component=cainjector
+            patch: |
+              apiVersion: apps/v1
+              kind: Deployment
+              metadata:
+                name: cert-manager-cainjector
+              spec:
+                template:
+                  spec:
+                    containers:
+                      - name: cert-manager-cainjector
+                        readinessProbe:
+                          httpGet:
+                            port: 9402
+                            path: /metrics
+                          periodSeconds: 10
+                        livenessProbe:
+                          httpGet:
+                            port: 9402
+                            path: /metrics
+                          initialDelaySeconds: 10
+                          periodSeconds: 20
+                          failureThreshold: 3

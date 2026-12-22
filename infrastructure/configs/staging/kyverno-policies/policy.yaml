@@ -48,6 +48,10 @@ spec:
         object.spec.containers +
         object.spec.?initContainers.orValue([]) +
         object.spec.?ephemeralContainers.orValue([])
+    # Job and CronJob pods run to completion, so they are exempt from the probe checks
+    - name: isJobPod
+      expression: >-
+        object.metadata.?ownerReferences.orValue([]).exists(o, o.kind == 'Job')
   validations:
     # require-drop-all-capabilities
     - expression: >-
@@ -95,3 +99,17 @@ spec:
           c.?resources.?requests[?'memory'].hasValue() &&
           c.?resources.?limits[?'memory'].hasValue())
       message: Memory requests and limits are required for all containers
+
+    # require-readiness-probe (regular containers only: init containers cannot have probes)
+    - expression: >-
+        variables.isJobPod || object.spec.containers.all(c, has(c.readinessProbe))
+      messageExpression: >-
+        'Containers must define a readinessProbe; missing in: ' +
+        object.spec.containers.filter(c, !has(c.readinessProbe)).map(c, c.name).join(', ')
+
+    # require-liveness-probe
+    - expression: >-
+        variables.isJobPod || object.spec.containers.all(c, has(c.livenessProbe))
+      messageExpression: >-
+        'Containers must define a livenessProbe; missing in: ' +
+        object.spec.containers.filter(c, !has(c.livenessProbe)).map(c, c.name).join(', ')

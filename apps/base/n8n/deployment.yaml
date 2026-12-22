@@ -21,7 +21,23 @@ spec:
       - name: n8n
         image: docker.n8n.io/n8nio/n8n:3.7.4
         ports:
-        - containerPort: 3000
+        - name: http
+          containerPort: 3000
+        # /healthz answers as soon as the HTTP server is up; /healthz/readiness also
+        # checks the database connection and that migrations have finished.
+        readinessProbe:
+          httpGet:
+            path: /healthz/readiness
+            port: http
+          initialDelaySeconds: 10
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /healthz
+            port: http
+          initialDelaySeconds: 30
+          periodSeconds: 20
+          failureThreshold: 3
         envFrom:
         - configMapRef:
             name: n8n-cm
@@ -36,6 +52,9 @@ spec:
             memory: 512Mi
         securityContext:
           allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+              - ALL
       volumes:
       - name: n8n-pvc
         persistentVolumeClaim:
