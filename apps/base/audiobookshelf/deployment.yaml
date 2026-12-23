@@ -19,7 +19,7 @@ spec:
         runAsNonRoot: true
       containers:
       - name: audiobookshelf
-        image: ghcr.io/advplyr/audiobookshelf:3.0.0
+        image: ghcr.io/advplyr/audiobookshelf:3.0.1
         ports:
         # The app listens on PORT from the ConfigMap (13378), which the Service targets
         - name: http
