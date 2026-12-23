@@ -1,6 +1,6 @@
 ---
 name: chaos
-description: Blind Kubernetes fault-injection training game for the homelab k3s cluster. Use when the user invokes /chaos, or says "break something", "break my cluster", "inject a fault", "give me an incident", or asks for a hint / to check a diagnosis / to reveal the answer / to fix the cluster in the context of this training game. Injects one reversible config-level fault from a private deck and withholds all diagnostic information so the user debugs it themselves.
+description: Blind Kubernetes fault-injection training game for the homelab Talos cluster. Use when the user invokes /chaos, or says "break something", "break my cluster", "inject a fault", "give me an incident", or asks for a hint / to check a diagnosis / to reveal the answer / to fix the cluster in the context of this training game. Injects one reversible config-level fault from a private deck and withholds all diagnostic information so the user debugs it themselves.
 ---
 
 # Chaos Lab
@@ -44,28 +44,40 @@ publish it. Never move, copy or quote them into the working tree.
 
 ## Cluster access — verify before every write
 
+The cluster runs **Talos Linux** (cluster name `talos-cluster`, API `https://10.0.0.81:6443`).
+Talos has no SSH and no shell on the nodes: everything goes through the Kubernetes API or the
+Talos API (`talosctl`, port 50000). Both APIs are reachable from the home LAN only; the
+Tailscale subnet router advertises just the ingress range `10.0.0.240/28`.
+
 ```sh
-export KUBECONFIG=~/personal/config
-kubectl --context k3s-ansible ...
+export KUBECONFIG=~/personal/kubeconfig                 # from `talosctl kubeconfig`, see README
+export TALOSCONFIG=~/git/k8s-cluster/talos/talosconfig  # git-ignored
+kubectl --context admin@talos-cluster ...
+talosctl -n <node-ip> ...
 ```
 
-**`k3s-ansible` is the only context this skill may ever touch — read or write.** Tool shells do
-not reliably default to it; the ambient context may point at an entirely unrelated cluster, and
-touching that would cause a real incident somewhere it does not belong.
+**`admin@talos-cluster` is the only context this skill may ever touch — read or write.** Tool
+shells do not reliably default to it; the ambient context may point at an entirely unrelated
+cluster, and touching that would cause a real incident somewhere it does not belong.
 
 Absolute rules:
 
-- Pass `--context k3s-ansible` explicitly on **every single** `kubectl`/`helm`/`flux` invocation,
-  reads included. Never rely on the ambient context.
+- Pass `--context admin@talos-cluster` explicitly on **every single** `kubectl`/`flux`
+  invocation, and `--kube-context admin@talos-cluster` on every `helm` invocation, reads
+  included. Never rely on the ambient context.
 - Never run `kubectl config use-context`, and never switch, rename or edit contexts.
 - Before any mutating command, set the KUBECONFIG above, run
-  `kubectl --context k3s-ansible config current-context`, and confirm the output is exactly
-  `k3s-ansible`. Anything else: abort and say so.
-- If `k3s-ansible` is unreachable, **stop**. Do not fall back to another context for any reason.
+  `kubectl --context admin@talos-cluster config current-context`, and confirm the output is
+  exactly `admin@talos-cluster`. Anything else: abort and say so.
+- Pass `-n <node-ip>` explicitly on every `talosctl` call, never relying on the talosconfig's
+  default node. Before the first mutating one, run `talosctl -n 10.0.0.81 version` and confirm
+  it answers.
+- If the cluster is unreachable, **stop**. Do not fall back to another context for any reason.
 
 `timeout` is unavailable on this shell — use `--request-timeout=45s`.
 
-Node SSH for host-level faults: `10.0.0.78` = master, `.77` `.76` `.75` = worker1-3.
+Nodes (Talos API on each): `10.0.0.81` = control-plane, `.82` `.83` `.84` = worker-1..3. The
+control plane is tainted and runs no workloads; the three workers hold the Longhorn replicas.
 
 ## Commands
 
@@ -105,11 +117,12 @@ Record the outcome and elapsed time.
 
 Full answer: the fault, why it produced those symptoms, the causal chain, the shortest diagnostic
 path, and which signal would have found it fastest (plus whether that signal exists in this cluster
-today — feeds the phase-2 instrumentation argument). Mark the fault used, log as revealed.
+today — feeds the instrumentation argument in the phase note). Mark the fault used, log as revealed.
 
 ### `/chaos fix`
 
-1. **Archive evidence first** — there is no log aggregation, so reverting destroys it. Capture
+1. **Archive evidence first** — pod logs survive in VictoriaLogs, but events and `describe`
+   output do not, so reverting destroys them. Capture
    affected pod logs (`--previous` too), `describe`, and namespace events into the ledger entry.
 2. Run the recorded revert.
 3. Verify against `baseline.md`'s quick re-check. For Flux-managed objects, force reconciliation
@@ -145,14 +158,25 @@ identities, never targets.
 
 ## Invariants for every fault
 
-Config-level and reversible only. Never touch: Longhorn replica/volume data, node power or kubelet,
-the SOPS age key, the k3s datastore, or the host `tailscaled` on the master node (that is the
-user's kubectl lifeline). No fault may risk data in Nextcloud's 40Gi volume or the Firefly
+Config-level and reversible only. Never touch:
+
+- Longhorn replica/volume data, or the `/var/mnt/longhorn` user volume.
+- Node power or lifecycle: no `talosctl reboot`, `shutdown`, `reset`, `upgrade` or
+  `upgrade-k8s`, and no machine config change that needs a reboot (`--mode=no-reboot` only).
+- etcd (`talosctl etcd ...`, its members, its data), the kubelet, and the Talos API itself
+  (`apid`/`trustd`, the node's network config). Breaking those can lock out both `kubectl` and
+  `talosctl`, and the only recovery is physical access to the node.
+- The SOPS age key, `talos/secrets.sops.yaml`, and the talosconfig/kubeconfig credentials.
+- The tailscale-operator and the `home-subnet-router` Connector: they are the remote path to
+  Grafana, Hubble, Longhorn and the logs UI, which are the user's diagnostic signals.
+
+No fault may risk data in Nextcloud's 150Gi volume, its MariaDB, or the Firefly and Linkding
 postgres — their *availability* is fair game, their data is not.
 
 ## Flux will heal naive faults
 
-All three root Kustomizations run `interval: 1m` with `prune: true`, so a `kubectl edit` of a
+The four root Kustomizations (`infrastructure-controllers`, `infrastructure-configs`,
+`monitoring-controllers`, `apps`) run `interval: 1m` with `prune: true`, so a `kubectl edit` of a
 Flux-managed field reverts in ~60s. Only these fault classes persist, and each deck entry declares
 which it uses:
 
@@ -160,18 +184,41 @@ which it uses:
   objects carrying Flux's labels.
 - **Unowned fields** — server-side apply ignores fields absent from the committed manifest: node
   labels/taints, annotations the chart never sets.
-- **Cilium Helm values** — Cilium is installed by Ansible, outside Flux entirely
-  (`ansible/playbooks/install_cilium.yaml`, values at `/etc/rancher/k3s/cilium-values.yaml`).
-  Escape hatch for every Cilium fault: re-run that playbook.
-- **Host config on nodes** — reversible file edits; copy the original aside first.
+- **Cilium Helm values** — Cilium is installed with Helm outside Flux (values in
+  `talos/cilium/cilium-values.yaml`, LB pool and L2 policy in `talos/cilium/cilium-lb.yaml`).
+  Escape hatch for every Cilium fault: re-run the README's "Install Cilium" step, with
+  `--kube-context admin@talos-cluster` on `helm` and `--context admin@talos-cluster` on
+  `kubectl`.
+- **Talos machine config** — the only kind of host-level fault, since nodes have no shell and
+  no writable system filesystem. Apply with `talosctl -n <ip> patch machineconfig
+  --mode=no-reboot`, and record the inverse patch in the ledger before injecting. Escape hatch:
+  the node's committed patch in `talos/patches/`, regenerated and re-applied as the README
+  describes (`--dry-run` first).
 - **Transparent git-branch faults** — visible in `git log`, so only used when the lesson *is* the
   reconcile behaviour.
 - **Suspending or misdirecting Flux** — a legitimate puzzle in itself.
 
 ## Phase note
 
-Phase 1 is deliberately played with **no log aggregation**: no Loki, no Alloy, and Alertmanager has
-no receiver. Available signals are `kubectl describe`/events/`logs --previous`, `kubectl get -w`,
-Hubble (`hubble.edvsul.org`), goldpinger's node-mesh and DNS probes, stock kube-prometheus
-dashboards in Grafana, and uptime-kuma. Record per fault which signal would have been fastest and
-whether it existed — that list is the case for what to instrument in phase 2.
+Phase 1 (no log aggregation, no alert receiver) ended with the move to Talos. The cluster now has:
+
+- **Logs:** a Vector DaemonSet ships every pod's stdout/stderr to VictoriaLogs (kept 5 days,
+  about 4 GiB), searchable in Grafana or at `logs.edvsul.org`.
+- **Alerts:** Alertmanager sends to Slack, including the custom pod-restart and Flux-not-ready
+  rules in the kube-prometheus-stack values.
+- **Node level:** `talosctl -n <ip> logs <service>`, `dmesg`, `services` and `health`.
+- **Still available:** `kubectl describe`/events/`logs --previous`, `kubectl get -w`, Hubble
+  (`hubble.edvsul.org`), goldpinger's node-mesh and DNS probes, the kube-prometheus dashboards,
+  uptime-kuma.
+
+Kubernetes events are still **not** aggregated, so `/chaos fix` must keep archiving events and
+`describe` output before reverting. Record per fault which signal would have been fastest, and
+whether an alert fired or a log query would have found it. That list is the case for what to
+instrument next.
+
+## Deck compatibility
+
+The deck and driver predate Talos. Any entry that relies on SSH, Ansible, `/etc/rancher/k3s`,
+host file edits, the k3s datastore or the old `10.0.0.75–.78` addresses cannot be played. Rewrite
+such entries for Talos (outside the repo), or add their IDs to the driver's `SKIP` list. Do not
+inject an entry whose revert has not been checked against this cluster.
