@@ -13,14 +13,10 @@ spec:
         app: linkding
     spec:
       securityContext:
-        allowPrivilegeEscalation: false
         runAsUser: 33
         runAsGroup: 33
         fsGroup: 33
         runAsNonRoot: true
-        capabilities:
-          drop:
-            - ALL
         seccompProfile:
           type: RuntimeDefault
       containers:
