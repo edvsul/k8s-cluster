@@ -16,3 +16,6 @@ spec:
       interval: 12h
   # OAuth credentials are supplied via the pre-created `operator-oauth`
   # Secret (see secret.yaml); no chart values overrides are needed.
+  values:
+    apiServerProxyConfig:
+      allowImpersonation: "false"
