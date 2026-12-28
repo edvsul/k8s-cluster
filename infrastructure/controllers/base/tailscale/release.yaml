@@ -18,4 +18,4 @@ spec:
   # Secret (see secret.yaml); no chart values overrides are needed.
   values:
     apiServerProxyConfig:
-      allowImpersonation: "false"
+      mode: "true"
