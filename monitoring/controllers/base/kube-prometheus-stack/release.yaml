@@ -260,3 +260,29 @@ spec:
                 annotations:
                   summary: "{{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} is not ready"
                   description: "{{ $labels.customresource_kind }} {{ $labels.namespace }}/{{ $labels.name }} has been not ready for 5 minutes (reason: {{ $labels.reason }}). Check `flux get all -A --status-selector ready=false`."
+          - name: apiserver-churn-alerts
+            rules:
+              - alert: KubeResourceCreateDeleteLoop
+                # Two controllers fighting: one keeps creating a resource, the other keeps deleting it.
+                # Normal peak is about 0.04 deletes/s.
+                expr: |
+                  sum by (group, resource) (rate(apiserver_request_total{verb="DELETE", code=~"2.."}[10m])) > 0.5
+                  and
+                  sum by (group, resource) (rate(apiserver_request_total{verb=~"POST|APPLY", code=~"2.."}[10m])) > 0.5
+                for: 15m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: "{{ $labels.resource }} are being created and deleted in a loop"
+                  description: "{{ $value | humanize }} deletes/s of {{ $labels.resource }} for 15 minutes, with a similar pattern of creates. Two controllers may be fighting; check the kube-apiserver audit log for who is making the requests."
+              - alert: KubeAPIHighWriteRate
+                # A controller stuck in a write loop. Normal peak is about 0.7 writes/s per resource;
+                # the excluded resources are busy in normal operation.
+                expr: |
+                  sum by (group, resource) (rate(apiserver_request_total{verb=~"POST|PUT|PATCH|APPLY|DELETE", resource!~"leases|events|tokenreviews|subjectaccessreviews|selfsubjectaccessreviews"}[10m])) > 2
+                for: 15m
+                labels:
+                  severity: warning
+                annotations:
+                  summary: "High API write rate for {{ $labels.resource }}"
+                  description: "{{ $value | humanize }} writes/s to {{ $labels.resource }} for 15 minutes. A controller may be stuck in a loop; check the kube-apiserver audit log for who is making the requests."
