@@ -21,8 +21,9 @@ spec:
       tls: true
       pathType: Prefix
     defaultBackupStore:
-      backupTarget: "s3://k8s-cluster-longhorn-backups@eu-west-1/"
-      backupTargetCredentialSecret: "longhorn-backup-s3"
+      # Stop backing up to non-existing AWS S3 bucket up until the new backup solution is configured
+      backupTarget: ""
+      backupTargetCredentialSecret: ""
     defaultSettings:
       defaultDataPath: /var/mnt/longhorn
       concurrentAutomaticEngineUpgradePerNodeLimit: 1
