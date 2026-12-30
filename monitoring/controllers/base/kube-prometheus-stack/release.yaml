@@ -214,6 +214,11 @@ spec:
             - matchers:
                 - alertname = "KubePodCrashLoopingOrRestarting"
               receiver: 'slack-alerts'
+            # Fires for three days every other month; one reminder a day is enough
+            - matchers:
+                - alertname = "BankConsentRenewalDue"
+              receiver: 'slack-alerts'
+              repeat_interval: 24h
             # Route Flux resource failures (Kustomizations, HelmReleases, sources) directly to Slack
             - matchers:
                 - alertname = "FluxResourceNotReady"
@@ -249,6 +254,18 @@ spec:
                 annotations:
                   summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is restarting frequently"
                   description: "Container {{ $labels.container }} in pod {{ $labels.namespace }}/{{ $labels.pod }} has restarted more than 2 times in the last 15 minutes."
+          - name: bank-consent-reminders
+            rules:
+              - alert: BankConsentRenewalDue
+                # Enable Banking consents last 90 days, so renewing all of them every other month
+                # keeps the Firefly III autoimport working. Fires on the 1st-3rd of Jan, Mar, May, ...
+                expr: month() % 2 == 1 and day_of_month() <= 3
+                labels:
+                  severity: warning
+                  namespace: firefly-iii
+                annotations:
+                  summary: "Renew the bank consents used by Firefly III"
+                  description: "Reconnect every bank at https://firefly-import.edvsul.org and update its config in apps/base/firefly-iii/secrets.yaml. Consents last 90 days."
           - name: flux-resource-alerts
             rules:
               - alert: FluxResourceNotReady
