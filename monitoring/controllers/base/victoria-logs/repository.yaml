@@ -4,5 +4,5 @@ metadata:
   name: victoria-metrics
   namespace: monitoring
 spec:
-  interval: 24h
+  interval: 1h
   url: https://victoriametrics.github.io/helm-charts/
